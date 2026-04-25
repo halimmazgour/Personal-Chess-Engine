@@ -1,0 +1,390 @@
+import pygame
+from CONSTANTS import *
+from Piece import Piece
+
+def _same_positivity(n, m):
+    if m == 0 or n == 0:
+        return False
+    if (n < 0 and m < 0) or (n > 0 and m >0):
+        return True
+    return False
+
+def _find_index_2d(nested_list, target):
+    for i, sublist in enumerate(nested_list):
+        if target in sublist:
+            return [i, sublist.index(target)]
+    return None
+
+class Board:
+    def __init__(self) -> None:
+        self.data = [
+            [-5, -4, -3, -9, -2, -3, -4, -5],
+            [-1, -1, -1, -1, -1, -1, -1, -1],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 1,  1,  1,  1,  1,  1,  1,  1],
+            [ 5,  4,  3,  9,  2,  3,  4,  5]
+        ]
+        self.highlighted = [-1, -1]
+        self.available_moves = []
+        self.white_turn = True
+        self.promotion_dialogue = 0
+        self.promotion_yx = [-1, -1]
+        self.en_passant_taker = []
+        self.en_passant_pawn = [-1,-1]
+        self.in_check = False
+        
+
+
+    def _sliding_moves_helper(self,x, y, diag=False, orth=False):
+        available_moves = []
+        if diag:
+            curr_x = x + 1
+            curr_y = y + 1
+            while not(max(curr_x, curr_y) > 7 or min(curr_x, curr_y) < 0):
+                if self.data[curr_y][curr_x] == 0:
+                    available_moves.append([curr_y, curr_x])
+                elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    break
+                elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    available_moves.append([curr_y, curr_x])
+                    break
+                curr_x += 1
+                curr_y += 1
+
+            curr_x = x + 1
+            curr_y = y - 1   
+            while not(max(curr_x, curr_y) > 7 or min(curr_x, curr_y) < 0):
+                if self.data[curr_y][curr_x] == 0:
+                    available_moves.append([curr_y, curr_x])
+                elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    break
+                elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    available_moves.append([curr_y, curr_x])
+                    break
+                curr_x += 1
+                curr_y -= 1
+
+            curr_x = x - 1
+            curr_y = y + 1   
+            while not(max(curr_x, curr_y) > 7 or min(curr_x, curr_y) < 0):
+                if self.data[curr_y][curr_x] == 0:
+                    available_moves.append([curr_y, curr_x])
+                elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    break
+                elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    available_moves.append([curr_y, curr_x])
+                    break
+                curr_x -= 1
+                curr_y += 1
+
+            curr_x = x - 1
+            curr_y = y - 1   
+            while not(max(curr_x, curr_y) > 7 or min(curr_x, curr_y) < 0):
+                if self.data[curr_y][curr_x] == 0:
+                    available_moves.append([curr_y, curr_x])
+                elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    break
+                elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    available_moves.append([curr_y, curr_x])
+                    break
+                curr_x -= 1
+                curr_y -= 1
+        
+        if orth:
+            curr_y = y + 1
+            while curr_y < 8:
+                if self.data[curr_y][x] == 0:
+                    available_moves.append([curr_y, x])
+                elif not _same_positivity(self.data[curr_y][x], self.data[y][x]):
+                    available_moves.append([curr_y, x])
+                    break
+                else:
+                    break
+
+                curr_y += 1
+
+            curr_y = y - 1
+            while curr_y > -1:
+                if self.data[curr_y][x] == 0:
+                    available_moves.append([curr_y, x])
+                elif not _same_positivity(self.data[curr_y][x], self.data[y][x]):
+                    available_moves.append([curr_y, x])
+                    break
+                else:
+                    break
+
+                curr_y -= 1
+
+            curr_x = x - 1
+            while curr_x > -1:
+                if self.data[y][curr_x] == 0:
+                    available_moves.append([y, curr_x])
+                elif not _same_positivity(self.data[y][curr_x], self.data[y][x]):
+                    available_moves.append([y, curr_x])
+                    break
+                else:
+                    break
+
+                curr_x -= 1
+
+            curr_x = x + 1
+            while curr_x < 8:
+                if self.data[y][curr_x] == 0:
+                    available_moves.append([y, curr_x])
+                elif not _same_positivity(self.data[y][curr_x], self.data[y][x]):
+                    available_moves.append([y, curr_x])
+                    break
+                else:
+                    break
+
+                curr_x += 1
+        
+        return available_moves
+                
+    def draw_board(self, screen) -> None:
+        king_pos = _find_index_2d(self.data, 2 if self.white_turn else -2)
+        for i in range(8):
+            for j in range(8):
+                color = LIGHT_SQUARE if (i + j) % 2 == 0 else DARK_SQUARE
+                if [i,j] == self.highlighted:
+                    pygame.draw.rect(screen, HIGHLIGHTED_SQUARE, (j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN, SQUARE_SIZE, SQUARE_SIZE))
+                    pygame.draw.rect(screen, color, (j * SQUARE_SIZE + int(HIGHLIGHT_MARGIN / 2), i * SQUARE_SIZE + int(HIGHLIGHT_MARGIN / 2) + MARGIN, SQUARE_SIZE - HIGHLIGHT_MARGIN, SQUARE_SIZE - HIGHLIGHT_MARGIN))
+                elif [i,j] == king_pos and self.in_check:
+                    pygame.draw.rect(screen, CHECK_SQUARE, (j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN, SQUARE_SIZE, SQUARE_SIZE))
+                    pygame.draw.rect(screen, color, (j * SQUARE_SIZE + int(HIGHLIGHT_MARGIN / 2), i * SQUARE_SIZE + int(HIGHLIGHT_MARGIN / 2) + MARGIN, SQUARE_SIZE - HIGHLIGHT_MARGIN, SQUARE_SIZE - HIGHLIGHT_MARGIN))
+                else:
+                    pygame.draw.rect(screen, color, (j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN, SQUARE_SIZE, SQUARE_SIZE))
+     
+    def draw_pieces(self, screen) -> None:
+        for i in range(8):
+            for j in range(8):
+                piece = Piece(self.data[i][j])
+                piece.draw_piece(screen, j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN)
+    
+    def draw_moves(self, screen) -> None:
+        self.get_available_moves()
+        for move in self.available_moves:
+            cords = ((move[1]+0.5) * SQUARE_SIZE, (move[0]+0.5) * SQUARE_SIZE + MARGIN)
+            pygame.draw.circle(screen, GREY, cords, SQUARE_SIZE/4)
+
+    def draw_promotion_dialogue(self, screen) -> None:
+        if self.promotion_dialogue != 0:
+            rect_value = (int(WIDTH/10), int(HEIGHT/3), int(WIDTH * 0.8), int(HEIGHT/3))
+            pygame.draw.rect(screen, WHITE if self.promotion_dialogue == -1 else BLACK, rect_value)
+            proms = [3, 4, 5, 9]
+            for i in range(4):
+                piece = Piece(self.promotion_dialogue * proms[i])
+                piece.draw_piece(screen, (WIDTH/6) + (i * SQUARE_SIZE * 1.5), (HEIGHT/2) - SQUARE_SIZE + MARGIN)
+        else:
+            return None            
+
+    def highlight_square(self, x, y):
+        if y < MARGIN or y > 8 * SQUARE_SIZE + MARGIN:
+            x_index = -1
+            y_index = -1
+        else:
+            x_index = int(x // SQUARE_SIZE)
+            y_index = int((y - MARGIN) // SQUARE_SIZE)
+        
+        if self.data[y_index][x_index] != 0:
+            if self.white_turn and self.data[y_index][x_index] > 0:
+                self.highlighted[0], self.highlighted[1] = y_index, x_index
+            elif not self.white_turn and self.data[y_index][x_index] < 0:
+                self.highlighted[0], self.highlighted[1] = y_index, x_index
+        else:
+            self.highlighted[0], self.highlighted[1] = -1, -1
+
+    def move_piece(self, x_index, y_index):
+        past_en_passant_taker = self.en_passant_taker
+        past_en_passant_pawn = self.en_passant_pawn
+        self.en_passant_taker = []
+        self.en_passant_pawn = [-1,-1]
+        self.in_check = False
+
+        if [self.highlighted[0], self.highlighted[1]] in past_en_passant_taker and past_en_passant_pawn[0] == y_index and past_en_passant_pawn[1] == x_index:
+            self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
+            self.data[y_index + 1 if self.white_turn else y_index - 1][x_index] = 0
+        elif self.data[self.highlighted[0]][self.highlighted[1]] == -1 and y_index == 7:
+            self.trigger_promotion(-1)
+            self.promotion_yx = [y_index, x_index]
+        elif self.data[self.highlighted[0]][self.highlighted[1]] == 1 and y_index == 0:
+            self.trigger_promotion(1)
+            self.promotion_yx = [y_index, x_index]
+        else:
+            self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
+            
+            # en-passant prep
+            if abs(self.data[y_index][x_index]) == 1 and abs(y_index - self.highlighted[0]) == 2:
+                self.en_passant_pawn = [y_index + 1 if self.white_turn else y_index - 1, x_index]
+                if x_index > 0:
+                    if self.data[y_index][x_index - 1] == self.data[y_index][x_index] * (-1):
+                        self.en_passant_taker.append([y_index, x_index - 1])
+                if x_index < 7:
+                    if self.data[y_index][x_index + 1] == self.data[y_index][x_index] * (-1):
+                        self.en_passant_taker.append([y_index, x_index + 1])
+
+        self.data[self.highlighted[0]][self.highlighted[1]] = 0
+        self.highlighted = [-1, -1]
+        self.white_turn = not self.white_turn
+
+        #chech for king checks
+        king_pos = _find_index_2d(self.data, 2 if self.white_turn else -2)
+        for i in range(8):
+            for j in range(8):
+                if self.data[i][j] == 0:
+                    pass
+                elif _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
+                    pass
+                elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
+                    if king_pos in self.get_available_moves_helper(i, j, True):
+                        self.in_check = True
+                        return
+        
+
+    def trigger_promotion(self, color) -> int:
+        self.promotion_dialogue = color
+
+    def promote(self, x):
+        x_index = int((x - (WIDTH/6)) // (SQUARE_SIZE * 1.5))
+        proms = [3, 4, 5, 9]
+        piece_d = proms[x_index] * self.promotion_dialogue
+        
+        self.data[self.promotion_yx[0]][self.promotion_yx[1]] = piece_d
+        self.promotion_dialogue = 0
+        self.promotion_yx = [-1, -1]
+
+    def get_available_moves_helper(self, y, x, checks_check = False):
+        # initing
+        available_moves = []
+        if y == -1 or x == -1:
+            return available_moves
+        
+        # white pawn
+        if self.data[y][x] == 1:
+            if [y, x] in self.en_passant_taker:
+                available_moves.append(self.en_passant_pawn)
+
+            if checks_check:
+                if y > 0 and x > 0:
+                    if self.data[y-1][x-1] == 0:
+                        available_moves.append([y-1,x-1])
+                if y > 0 and x < 7:
+                    if self.data[y-1][x+1] == 0:
+                        available_moves.append([y-1,x+1])
+            else:
+                if y > 0 and x > 0:
+                    if self.data[y-1][x-1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y-1][x-1]):
+                        available_moves.append([y-1,x-1])
+                if y > 0 and x < 7:
+                    if self.data[y-1][x+1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y-1][x+1]):
+                        available_moves.append([y-1,x+1])
+
+                if y > 0:
+                    if self.data[y-1][x] == 0:
+                        available_moves.append([y-1,x])
+                    else:
+                        return available_moves
+                if y > 1: 
+                    if self.data[y-2][x] == 0 and y == 6:
+                        available_moves.append([y-2, x])
+            
+        # black pawn
+        if self.data[y][x] == -1:
+            if [y, x] in self.en_passant_taker:
+                available_moves.append(self.en_passant_pawn)
+            
+            if checks_check:
+                if x > 0 and y < 7:
+                    if self.data[y+1][x-1] == 0:
+                        available_moves.append([y+1,x-1])
+                if x < 7 and y < 7:
+                    if self.data[y+1][x+1] == 0:
+                        available_moves.append([y+1,x+1])
+            else:
+                if x > 0 and y < 7:
+                    if self.data[y+1][x-1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y+1][x-1]):
+                        available_moves.append([y+1,x-1])
+                if x < 7 and y < 7:
+                    if self.data[y+1][x+1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y+1][x+1]):
+                        available_moves.append([y+1,x+1])
+                
+                if y < 7:
+                    if self.data[y+1][x] == 0:
+                        available_moves.append([y+1,x])
+                    else:
+                        return available_moves
+                if y < 6:
+                    if self.data[y+2][x] == 0 and y == 1:
+                        available_moves.append([y+2, x])
+        
+        # knights
+        if abs(self.data[y][x]) == 4:
+            possible_moves = [[y-2, x+1], [y-2, x-1], [y+2, x+1], [y+2, x-1], [y-1, x+2], [y+1, x+2], [y+1, x-2], [y-1, x-2]]
+            for poss_move in possible_moves:
+                if max(poss_move) > 7 or min(poss_move) < 0:
+                    pass
+                elif _same_positivity(self.data[y][x], self.data[poss_move[0]][poss_move[1]]):
+                    pass
+                else:
+                    available_moves.append(poss_move)
+
+        # bishop
+        if abs(self.data[y][x]) == 3:
+            available_moves += self._sliding_moves_helper(x, y, diag=True)
+            
+        # rook
+        if abs(self.data[y][x]) == 5:
+            available_moves += self._sliding_moves_helper(x, y, diag=False, orth=True)
+
+        # queen
+        if abs(self.data[y][x]) == 9:
+            available_moves += self._sliding_moves_helper(x, y, diag=True, orth=True)
+
+        # king
+        if abs(self.data[y][x]) == 2:
+            if checks_check:
+                possible_moves = [[y-1, x], [y-1, x+1], [y, x+1], [y+1, x+1], [y+1, x], [y+1, x-1], [y, x-1], [y-1, x-1]]
+                for poss_move in possible_moves:
+                    if max(poss_move) > 7 or min(poss_move) < 0:
+                        pass
+                    elif _same_positivity(self.data[y][x], self.data[poss_move[0]][poss_move[1]]):
+                        pass
+                    else:
+                        available_moves.append(poss_move)
+            else:
+                possible_moves = [[y-1, x], [y-1, x+1], [y, x+1], [y+1, x+1], [y+1, x], [y+1, x-1], [y, x-1], [y-1, x-1]]
+                danger_moves = []
+                for i in range(8):
+                    for j in range(8):
+                        if self.data[i][j] == 0:
+                            pass
+                        elif _same_positivity(self.data[i][j], self.data[y][x]):
+                            pass
+                        elif not _same_positivity(self.data[i][j], self.data[y][x]):
+                            danger_moves.extend(self.get_available_moves_helper(i, j, True))
+                
+                for poss_move in possible_moves:
+                    if max(poss_move) > 7 or min(poss_move) < 0:
+                        pass
+                    elif _same_positivity(self.data[y][x], self.data[poss_move[0]][poss_move[1]]):
+                        pass
+                    elif poss_move in danger_moves:
+                        pass
+                    else:
+                        available_moves.append(poss_move)                                    
+
+        return available_moves
+    
+    def get_available_moves(self):
+        self.available_moves = self.get_available_moves_helper(self.highlighted[0], self.highlighted[1])

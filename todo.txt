@@ -1,0 +1,6 @@
+king must move to escape checks
+castling
+checkmates - stalemates
+material counting
+better ui
+stock-halim
