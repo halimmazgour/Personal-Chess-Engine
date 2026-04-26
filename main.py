@@ -48,6 +48,7 @@ while running:
     board.draw_pieces(screen)
     board.draw_moves(screen)
     board.draw_promotion_dialogue(screen)
+    
 
 
     pygame.display.flip()

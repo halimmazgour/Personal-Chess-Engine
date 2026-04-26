@@ -253,11 +253,9 @@ class Board:
 
             if checks_check:
                 if y > 0 and x > 0:
-                    if self.data[y-1][x-1] == 0:
-                        available_moves.append([y-1,x-1])
+                    available_moves.append([y-1,x-1])
                 if y > 0 and x < 7:
-                    if self.data[y-1][x+1] == 0:
-                        available_moves.append([y-1,x+1])
+                    available_moves.append([y-1,x+1])
             else:
                 if y > 0 and x > 0:
                     if self.data[y-1][x-1] == 0:
@@ -286,11 +284,9 @@ class Board:
             
             if checks_check:
                 if x > 0 and y < 7:
-                    if self.data[y+1][x-1] == 0:
-                        available_moves.append([y+1,x-1])
+                    available_moves.append([y+1,x-1])
                 if x < 7 and y < 7:
-                    if self.data[y+1][x+1] == 0:
-                        available_moves.append([y+1,x+1])
+                    available_moves.append([y+1,x+1])
             else:
                 if x > 0 and y < 7:
                     if self.data[y+1][x-1] == 0:
@@ -378,7 +374,6 @@ class Board:
             
             return safe_available_moves
         
-    
     def get_available_moves(self):
         self.available_moves = self.get_available_moves_helper(self.highlighted[0], self.highlighted[1])
 
@@ -412,6 +407,14 @@ class Board:
                 elif _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
                     pass
                 elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
+                    if abs(self.data[i][j]) == 1:
+                        print("---------------------")
+                        print(f"pawn {i+1}")
+                        print(f"pawn moves: {self.get_available_moves_helper(i, j, True)}")
                     if king_pos in self.get_available_moves_helper(i, j, True):
                         return True
                         
+    # def check_mates(self):
+    #     flag = True
+    #     for i in range(8):
+    #         for j in range(8):
