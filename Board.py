@@ -35,8 +35,6 @@ class Board:
         self.en_passant_taker = []
         self.en_passant_pawn = [-1,-1]
         self.in_check = False
-        
-
 
     def _sliding_moves_helper(self,x, y, diag=False, orth=False):
         available_moves = []
@@ -145,6 +143,7 @@ class Board:
         return available_moves
                 
     def draw_board(self, screen) -> None:
+        self.in_check = self.is_king_in_check(self.white_turn)
         king_pos = _find_index_2d(self.data, 2 if self.white_turn else -2)
         for i in range(8):
             for j in range(8):
@@ -202,7 +201,6 @@ class Board:
         past_en_passant_pawn = self.en_passant_pawn
         self.en_passant_taker = []
         self.en_passant_pawn = [-1,-1]
-        self.in_check = False
 
         if [self.highlighted[0], self.highlighted[1]] in past_en_passant_taker and past_en_passant_pawn[0] == y_index and past_en_passant_pawn[1] == x_index:
             self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
@@ -229,21 +227,7 @@ class Board:
         self.data[self.highlighted[0]][self.highlighted[1]] = 0
         self.highlighted = [-1, -1]
         self.white_turn = not self.white_turn
-
-        #chech for king checks
-        king_pos = _find_index_2d(self.data, 2 if self.white_turn else -2)
-        for i in range(8):
-            for j in range(8):
-                if self.data[i][j] == 0:
-                    pass
-                elif _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
-                    pass
-                elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
-                    if king_pos in self.get_available_moves_helper(i, j, True):
-                        self.in_check = True
-                        return
         
-
     def trigger_promotion(self, color) -> int:
         self.promotion_dialogue = color
 
@@ -384,7 +368,50 @@ class Board:
                     else:
                         available_moves.append(poss_move)                                    
 
-        return available_moves
+        if checks_check:
+            return available_moves
+        else:
+            safe_available_moves = []
+            for move in available_moves:
+                if self.is_legal_move(self.highlighted, move):
+                    safe_available_moves.append(move)
+            
+            return safe_available_moves
+        
     
     def get_available_moves(self):
         self.available_moves = self.get_available_moves_helper(self.highlighted[0], self.highlighted[1])
+
+    def is_legal_move(self, start_yx, end_yx):
+        past_data = [row[:] for row in self.data]
+        past_turn = self.white_turn
+        
+        moving_piece = self.data[start_yx[0]][start_yx[1]]
+        target_square = self.data[end_yx[0]][end_yx[1]]
+        
+        # --- EN PASSANT CHECK ---
+        if abs(moving_piece) == 1 and start_yx[1] != end_yx[1] and target_square == 0:
+            self.data[start_yx[0]][end_yx[1]] = 0
+
+        self.data[end_yx[0]][end_yx[1]] = moving_piece
+        self.data[start_yx[0]][start_yx[1]] = 0
+
+        king_safe = not self.is_king_in_check(past_turn) 
+        
+        self.data = past_data
+        self.white_turn = past_turn
+        
+        return king_safe
+    
+    def is_king_in_check(self, white_turn):
+        king_pos = _find_index_2d(self.data, 2 if white_turn else -2)
+        for i in range(8):
+            for j in range(8):
+                if self.data[i][j] == 0:
+                    pass
+                elif _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
+                    pass
+                elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
+                    if king_pos in self.get_available_moves_helper(i, j, True):
+                        return True
+                        
