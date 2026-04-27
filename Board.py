@@ -17,26 +17,26 @@ def _find_index_2d(nested_list, target):
 
 class Board:
     def __init__(self) -> None:
-        # self.data = [
-        #     [-5,  0,  0,  0, -2,  0,  0, -5],
-        #     [-1, -1, -1, -1, -1, -1, -1, -1],
-        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
-        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
-        #     [ 0,  0,  0, -9,  0,  0,  0,  0],
-        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
-        #     [ 1,  1,  1,  1,  1,  0,  1,  1],
-        #     [ 5,  0,  0,  0,  2,  0,  0,  5]
-        # ]
         self.data = [
-            [ 0,  0,  0,  0, -2,  0,  0,  0],
-            [ 0,  0,  0,  0,  0,  0,  0,  0],
-            [ 0,  0,  0,  0,  0,  9,  0,  0],
-            [ 0,  0,  0,  0,  4,  0,  0,  0],
+            [-5, -4, -3, -9, -2, -3, -4, -5],
+            [-1, -1, -1, -1, -1, -1, -1, -1],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
-            [ 1,  1,  1,  0,  0,  1,  1,  1],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 1,  1,  1,  1,  1,  1,  1,  1],
             [ 5,  4,  3,  9,  2,  3,  4,  5]
         ]
+        # self.data = [
+        #     [ 0,  0,  0,  0, -2,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  9,  0,  0],
+        #     [ 0,  0,  0,  0,  4,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 1,  1,  1,  1,  1,  1,  1,  1],
+        #     [ 5,  4,  3,  9,  2,  3,  4,  5]
+        # ]
         self.highlighted = [-1, -1]
         self.available_moves = []
         self.white_turn = True
@@ -48,6 +48,7 @@ class Board:
         self.end = False
         self.white_moved = [False, False, False]
         self.black_moved = [False, False, False]
+        
 
 
     def _sliding_moves_helper(self,x, y, diag=False, orth=False, checks_check = False) -> list[list[int]]:
@@ -522,3 +523,4 @@ class Board:
         #             print("----------------")
         #             print(i, j)
         #             print("here:", self.get_available_moves_helper(i, j))
+
