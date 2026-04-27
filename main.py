@@ -48,8 +48,7 @@ while running:
     board.draw_pieces(screen)
     board.draw_moves(screen)
     board.draw_promotion_dialogue(screen)
-    
-
+    board.check_mates()
 
     pygame.display.flip()
     clock.tick(60)

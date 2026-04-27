@@ -17,14 +17,24 @@ def _find_index_2d(nested_list, target):
 
 class Board:
     def __init__(self) -> None:
+        # self.data = [
+        #     [-5, -4, -3, -9, -2, -3, -4, -5],
+        #     [-1, -1, -1, -1, -1, -1, -1, -1],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 1,  1,  1,  1,  1,  1,  1,  1],
+        #     [ 5,  4,  3,  9,  2,  3,  4,  5]
+        # ]
         self.data = [
-            [-5, -4, -3, -9, -2, -3, -4, -5],
-            [-1, -1, -1, -1, -1, -1, -1, -1],
+            [ 0,  0,  0,  0, -2,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
+            [ 0,  0,  0,  0,  4,  4,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
-            [ 1,  1,  1,  1,  1,  1,  1,  1],
+            [ 1,  1,  1,  0,  0,  1,  1,  1],
             [ 5,  4,  3,  9,  2,  3,  4,  5]
         ]
         self.highlighted = [-1, -1]
@@ -35,8 +45,9 @@ class Board:
         self.en_passant_taker = []
         self.en_passant_pawn = [-1,-1]
         self.in_check = False
+        self.end = False
 
-    def _sliding_moves_helper(self,x, y, diag=False, orth=False):
+    def _sliding_moves_helper(self,x, y, diag=False, orth=False, checks_check = False):
         available_moves = []
         if diag:
             curr_x = x + 1
@@ -45,6 +56,8 @@ class Board:
                 if self.data[curr_y][curr_x] == 0:
                     available_moves.append([curr_y, curr_x])
                 elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    if checks_check:
+                        available_moves.append([curr_y, curr_x])
                     break
                 elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
                     available_moves.append([curr_y, curr_x])
@@ -58,6 +71,8 @@ class Board:
                 if self.data[curr_y][curr_x] == 0:
                     available_moves.append([curr_y, curr_x])
                 elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    if checks_check:
+                        available_moves.append([curr_y, curr_x])
                     break
                 elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
                     available_moves.append([curr_y, curr_x])
@@ -71,6 +86,8 @@ class Board:
                 if self.data[curr_y][curr_x] == 0:
                     available_moves.append([curr_y, curr_x])
                 elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    if checks_check:
+                        available_moves.append([curr_y, curr_x])
                     break
                 elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
                     available_moves.append([curr_y, curr_x])
@@ -84,6 +101,8 @@ class Board:
                 if self.data[curr_y][curr_x] == 0:
                     available_moves.append([curr_y, curr_x])
                 elif _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
+                    if checks_check:
+                        available_moves.append([curr_y, curr_x])
                     break
                 elif not _same_positivity(self.data[curr_y][curr_x], self.data[y][x]):
                     available_moves.append([curr_y, curr_x])
@@ -100,6 +119,8 @@ class Board:
                     available_moves.append([curr_y, x])
                     break
                 else:
+                    if checks_check:
+                        available_moves.append([curr_y, x])
                     break
 
                 curr_y += 1
@@ -112,6 +133,8 @@ class Board:
                     available_moves.append([curr_y, x])
                     break
                 else:
+                    if checks_check:
+                        available_moves.append([curr_y, x])
                     break
 
                 curr_y -= 1
@@ -124,6 +147,8 @@ class Board:
                     available_moves.append([y, curr_x])
                     break
                 else:
+                    if checks_check:
+                        available_moves.append([curr_y, x])
                     break
 
                 curr_x -= 1
@@ -136,6 +161,8 @@ class Board:
                     available_moves.append([y, curr_x])
                     break
                 else:
+                    if checks_check:
+                        available_moves.append([curr_y, x])
                     break
 
                 curr_x += 1
@@ -315,21 +342,22 @@ class Board:
                 if max(poss_move) > 7 or min(poss_move) < 0:
                     pass
                 elif _same_positivity(self.data[y][x], self.data[poss_move[0]][poss_move[1]]):
-                    pass
+                    if checks_check:
+                        available_moves.append(poss_move)
                 else:
                     available_moves.append(poss_move)
 
         # bishop
         if abs(self.data[y][x]) == 3:
-            available_moves += self._sliding_moves_helper(x, y, diag=True)
+            available_moves += self._sliding_moves_helper(x, y, diag=True, checks_check=checks_check)
             
         # rook
         if abs(self.data[y][x]) == 5:
-            available_moves += self._sliding_moves_helper(x, y, diag=False, orth=True)
+            available_moves += self._sliding_moves_helper(x, y, diag=False, orth=True, checks_check=checks_check)
 
         # queen
         if abs(self.data[y][x]) == 9:
-            available_moves += self._sliding_moves_helper(x, y, diag=True, orth=True)
+            available_moves += self._sliding_moves_helper(x, y, diag=True, orth=True, checks_check=checks_check)
 
         # king
         if abs(self.data[y][x]) == 2:
@@ -339,7 +367,7 @@ class Board:
                     if max(poss_move) > 7 or min(poss_move) < 0:
                         pass
                     elif _same_positivity(self.data[y][x], self.data[poss_move[0]][poss_move[1]]):
-                        pass
+                        available_moves.append(poss_move)
                     else:
                         available_moves.append(poss_move)
             else:
@@ -369,7 +397,7 @@ class Board:
         else:
             safe_available_moves = []
             for move in available_moves:
-                if self.is_legal_move(self.highlighted, move):
+                if self.is_legal_move([y,x], move):
                     safe_available_moves.append(move)
             
             return safe_available_moves
@@ -407,14 +435,32 @@ class Board:
                 elif _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
                     pass
                 elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
-                    if abs(self.data[i][j]) == 1:
-                        print("---------------------")
-                        print(f"pawn {i+1}")
-                        print(f"pawn moves: {self.get_available_moves_helper(i, j, True)}")
                     if king_pos in self.get_available_moves_helper(i, j, True):
                         return True
                         
-    # def check_mates(self):
-    #     flag = True
-    #     for i in range(8):
-    #         for j in range(8):
+    def check_mates(self):
+        has_moves = any(
+            self.get_available_moves_helper(i, j)
+            for i in range(8) for j in range(8)
+            if self.data[i][j] != 0 
+            and _same_positivity(self.data[i][j], 1 if self.white_turn else -1)
+        )
+        if not has_moves:
+            self.end = True
+            if self.in_check:
+                print("========CHECKMATE========")
+                print("BLACK WINS" if self.white_turn else "WHITE WINS")
+            else:
+                print("========STALEMATE========")
+                print("DRAW")
+            
+        # print("============================================")
+        # for i in range(8):
+        #     for j in range(8):
+        #         if self.data != 0 and _same_positivity(self.data[i][j], 1 if self.white_turn else -1):
+        #             print("----------------")
+        #             print(i, j)
+        #             print("here:", self.get_available_moves_helper(i, j))
+
+
+

@@ -1,4 +1,3 @@
-checkmates - stalemates
 castling
 material counting
 better ui
