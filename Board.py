@@ -18,20 +18,20 @@ def _find_index_2d(nested_list, target):
 class Board:
     def __init__(self) -> None:
         # self.data = [
-        #     [-5, -4, -3, -9, -2, -3, -4, -5],
+        #     [-5,  0,  0,  0, -2,  0,  0, -5],
         #     [-1, -1, -1, -1, -1, -1, -1, -1],
         #     [ 0,  0,  0,  0,  0,  0,  0,  0],
         #     [ 0,  0,  0,  0,  0,  0,  0,  0],
+        #     [ 0,  0,  0, -9,  0,  0,  0,  0],
         #     [ 0,  0,  0,  0,  0,  0,  0,  0],
-        #     [ 0,  0,  0,  0,  0,  0,  0,  0],
-        #     [ 1,  1,  1,  1,  1,  1,  1,  1],
-        #     [ 5,  4,  3,  9,  2,  3,  4,  5]
+        #     [ 1,  1,  1,  1,  1,  0,  1,  1],
+        #     [ 5,  0,  0,  0,  2,  0,  0,  5]
         # ]
         self.data = [
             [ 0,  0,  0,  0, -2,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
-            [ 0,  0,  0,  0,  0,  0,  0,  0],
-            [ 0,  0,  0,  0,  4,  4,  0,  0],
+            [ 0,  0,  0,  0,  0,  9,  0,  0],
+            [ 0,  0,  0,  0,  4,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
             [ 0,  0,  0,  0,  0,  0,  0,  0],
             [ 1,  1,  1,  0,  0,  1,  1,  1],
@@ -46,8 +46,11 @@ class Board:
         self.en_passant_pawn = [-1,-1]
         self.in_check = False
         self.end = False
+        self.white_moved = [False, False, False]
+        self.black_moved = [False, False, False]
 
-    def _sliding_moves_helper(self,x, y, diag=False, orth=False, checks_check = False):
+
+    def _sliding_moves_helper(self,x, y, diag=False, orth=False, checks_check = False) -> list[list[int]]:
         available_moves = []
         if diag:
             curr_x = x + 1
@@ -168,7 +171,8 @@ class Board:
                 curr_x += 1
         
         return available_moves
-                
+
+
     def draw_board(self, screen) -> None:
         self.in_check = self.is_king_in_check(self.white_turn)
         king_pos = _find_index_2d(self.data, 2 if self.white_turn else -2)
@@ -184,17 +188,20 @@ class Board:
                 else:
                     pygame.draw.rect(screen, color, (j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN, SQUARE_SIZE, SQUARE_SIZE))
      
+
     def draw_pieces(self, screen) -> None:
         for i in range(8):
             for j in range(8):
                 piece = Piece(self.data[i][j])
                 piece.draw_piece(screen, j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN)
     
+
     def draw_moves(self, screen) -> None:
         self.get_available_moves()
         for move in self.available_moves:
             cords = ((move[1]+0.5) * SQUARE_SIZE, (move[0]+0.5) * SQUARE_SIZE + MARGIN)
             pygame.draw.circle(screen, GREY, cords, SQUARE_SIZE/4)
+
 
     def draw_promotion_dialogue(self, screen) -> None:
         if self.promotion_dialogue != 0:
@@ -207,7 +214,8 @@ class Board:
         else:
             return None            
 
-    def highlight_square(self, x, y):
+
+    def highlight_square(self, x, y) -> None:
         if y < MARGIN or y > 8 * SQUARE_SIZE + MARGIN:
             x_index = -1
             y_index = -1
@@ -223,7 +231,8 @@ class Board:
         else:
             self.highlighted[0], self.highlighted[1] = -1, -1
 
-    def move_piece(self, x_index, y_index):
+
+    def move_piece(self, x_index, y_index) -> None:
         past_en_passant_taker = self.en_passant_taker
         past_en_passant_pawn = self.en_passant_pawn
         self.en_passant_taker = []
@@ -238,9 +247,37 @@ class Board:
         elif self.data[self.highlighted[0]][self.highlighted[1]] == 1 and y_index == 0:
             self.trigger_promotion(1)
             self.promotion_yx = [y_index, x_index]
+        elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]):
+            if x_index == 6:
+                self.data[y_index][6] = self.data[y_index][4]
+                self.data[y_index][5] = self.data[y_index][7]
+                self.data[y_index][7] = 0
+                self.data[y_index][4] = 0
+            elif x_index == 2:
+                self.data[y_index][2] = self.data[y_index][4]
+                self.data[y_index][3] = self.data[y_index][0]
+                self.data[y_index][0] = 0
+                self.data[y_index][4] = 0
         else:
             self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
             
+            # castle breaking
+            if self.data[y_index][x_index] == 2:
+                self.white_moved[1] = True
+            if self.data[y_index][x_index] == -2:
+                self.black_moved[1] = True
+            if y_index == 0:
+                if x_index == 0:
+                    self.white_moved[0] = True
+                if x_index == 7:
+                    self.white_moved[2] = True
+            if y_index == 7:
+                if x_index == 0:
+                    self.black_moved[0] = True
+                if x_index == 7:
+                    self.black_moved[2] = True
+                
+
             # en-passant prep
             if abs(self.data[y_index][x_index]) == 1 and abs(y_index - self.highlighted[0]) == 2:
                 self.en_passant_pawn = [y_index + 1 if self.white_turn else y_index - 1, x_index]
@@ -254,11 +291,13 @@ class Board:
         self.data[self.highlighted[0]][self.highlighted[1]] = 0
         self.highlighted = [-1, -1]
         self.white_turn = not self.white_turn
-        
-    def trigger_promotion(self, color) -> int:
+
+
+    def trigger_promotion(self, color) -> None:
         self.promotion_dialogue = color
 
-    def promote(self, x):
+
+    def promote(self, x) -> None:
         x_index = int((x - (WIDTH/6)) // (SQUARE_SIZE * 1.5))
         proms = [3, 4, 5, 9]
         piece_d = proms[x_index] * self.promotion_dialogue
@@ -267,7 +306,8 @@ class Board:
         self.promotion_dialogue = 0
         self.promotion_yx = [-1, -1]
 
-    def get_available_moves_helper(self, y, x, checks_check = False):
+
+    def get_available_moves_helper(self, y, x, checks_check = False) -> list[list[int]]:
         # initing
         available_moves = []
         if y == -1 or x == -1:
@@ -381,7 +421,21 @@ class Board:
                             pass
                         elif not _same_positivity(self.data[i][j], self.data[y][x]):
                             danger_moves.extend(self.get_available_moves_helper(i, j, True))
-                
+
+                # castling
+                if self.white_turn and not self.white_moved[1]:
+                    if self.data[7][5] == 0 and self.data[7][6] == 0 and self.data[7][7] == 5 and not self.white_moved[2] and not [7, 5] in danger_moves:
+                        possible_moves.append([7, 6])
+                    if self.data[7][3] == 0 and self.data[7][2] == 0 and self.data[7][1] == 0 and self.data[7][0] == 5 and not self.white_moved[0] and not [7, 3] in danger_moves:
+                        possible_moves.append([7, 2])
+
+                if (not self.white_turn) and (not self.black_moved[1]):
+                    if self.data[0][5] == 0 and self.data[0][6] == 0 and self.data[0][7] == -5 and not self.black_moved[2] and not [0, 5] in danger_moves:
+                        possible_moves.append([0, 6])
+                    if self.data[0][3] == 0 and self.data[0][2] == 0 and self.data[0][1] == 0 and self.data[0][0] == -5 and not self.black_moved[0] and not [0, 3] in danger_moves:
+                        possible_moves.append([0, 2])
+
+
                 for poss_move in possible_moves:
                     if max(poss_move) > 7 or min(poss_move) < 0:
                         pass
@@ -401,11 +455,13 @@ class Board:
                     safe_available_moves.append(move)
             
             return safe_available_moves
-        
-    def get_available_moves(self):
+
+
+    def get_available_moves(self) -> None:
         self.available_moves = self.get_available_moves_helper(self.highlighted[0], self.highlighted[1])
 
-    def is_legal_move(self, start_yx, end_yx):
+
+    def is_legal_move(self, start_yx, end_yx) -> bool:
         past_data = [row[:] for row in self.data]
         past_turn = self.white_turn
         
@@ -426,7 +482,8 @@ class Board:
         
         return king_safe
     
-    def is_king_in_check(self, white_turn):
+
+    def is_king_in_check(self, white_turn) -> bool:
         king_pos = _find_index_2d(self.data, 2 if white_turn else -2)
         for i in range(8):
             for j in range(8):
@@ -437,22 +494,26 @@ class Board:
                 elif not _same_positivity(self.data[i][j], self.data[king_pos[0]][king_pos[1]]):
                     if king_pos in self.get_available_moves_helper(i, j, True):
                         return True
-                        
-    def check_mates(self):
-        has_moves = any(
-            self.get_available_moves_helper(i, j)
-            for i in range(8) for j in range(8)
-            if self.data[i][j] != 0 
-            and _same_positivity(self.data[i][j], 1 if self.white_turn else -1)
-        )
-        if not has_moves:
-            self.end = True
-            if self.in_check:
-                print("========CHECKMATE========")
-                print("BLACK WINS" if self.white_turn else "WHITE WINS")
-            else:
-                print("========STALEMATE========")
-                print("DRAW")
+
+
+    def check_mates(self) -> None:
+        if self.end:
+            pass
+        else:
+            has_moves = any(
+                self.get_available_moves_helper(i, j)
+                for i in range(8) for j in range(8)
+                if self.data[i][j] != 0 
+                and _same_positivity(self.data[i][j], 1 if self.white_turn else -1)
+            )
+            if not has_moves:
+                self.end = True
+                if self.in_check:
+                    print("========CHECKMATE========")
+                    print("BLACK WINS" if self.white_turn else "WHITE WINS")
+                else:
+                    print("========STALEMATE========")
+                    print("DRAW")
             
         # print("============================================")
         # for i in range(8):
@@ -461,6 +522,3 @@ class Board:
         #             print("----------------")
         #             print(i, j)
         #             print("here:", self.get_available_moves_helper(i, j))
-
-
-

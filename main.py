@@ -1,9 +1,17 @@
 import pygame
+import pygame.freetype
+import os
 import sys
 from CONSTANTS import *
 from Board import Board
 
+ROOT_PATH = os.path.dirname(__file__)
+
 pygame.init()
+
+FONT_PATH = os.path.join(ROOT_PATH, "assets", "fonts", "AxelRegular.TTF")
+GAME_FONT = pygame.freetype.Font(FONT_PATH, 24)
+
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Chess")
 clock = pygame.time.Clock()
@@ -14,12 +22,16 @@ board = Board()
 
 running = True
 while running:
+    # reset screen
+    screen.fill(BLACK)
+
     # event Handling 
     for event in pygame.event.get():
         if event.type == pygame.QUIT: 
             running = False
-
-        if event.type == pygame.MOUSEBUTTONDOWN:
+        if board.end:
+            pass
+        elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1: 
                 if not board.promotion_dialogue:
                     if board.highlighted[0] == board.highlighted[1] == -1:
@@ -42,13 +54,19 @@ while running:
                         pass
 
     # drawing
-    screen.fill(BLACK)
 
     board.draw_board(screen)
     board.draw_pieces(screen)
     board.draw_moves(screen)
     board.draw_promotion_dialogue(screen)
     board.check_mates()
+    if board.end:
+        rect_value = (int(WIDTH/10), int(HEIGHT/3), int(WIDTH * 0.8), int(HEIGHT/3))
+        pygame.draw.rect(screen, WHITE, rect_value)
+        endgame_text =  '========CHECKMATE========' if board.in_check else '========STALEMATE========\n'
+        GAME_FONT.render_to(screen, (WIDTH/2 - WIDTH/(4.5), (HEIGHT / 2 - (HEIGHT / 12))), endgame_text, (0, 0, 0))
+        endgame_text = '=======BLACK  WINS=======' if board.white_turn else '=======WHITE  WINS========'
+        GAME_FONT.render_to(screen, (WIDTH/2 - WIDTH/(4.5), (HEIGHT / 2 + (HEIGHT / 12))), endgame_text, (0, 0, 0))
 
     pygame.display.flip()
     clock.tick(60)
