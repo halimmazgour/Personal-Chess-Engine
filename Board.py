@@ -1,6 +1,15 @@
+import os
+import pygame.freetype
+import sys
 import pygame
 from CONSTANTS import *
 from Piece import Piece
+
+pygame.init()
+
+ROOT_PATH = os.path.dirname(__file__)
+FONT_PATH = os.path.join(ROOT_PATH, "assets", "fonts", "AxelRegular.TTF")
+GAME_FONT = pygame.freetype.Font(FONT_PATH, 24)
 
 def _same_positivity(n, m):
     if m == 0 or n == 0:
@@ -48,6 +57,13 @@ class Board:
         self.end = False
         self.white_moved = [False, False, False]
         self.black_moved = [False, False, False]
+        self.material = {
+            "rooks": 0,
+            "bishops": 0,
+            "knights": 0,
+            "queens": 0,
+            "pawns": 0,
+        }
         
 
 
@@ -216,6 +232,25 @@ class Board:
             return None            
 
 
+    def draw_mates(self, screen):
+        if self.end:
+            rect_value = (int(WIDTH/10), int(HEIGHT/3), int(WIDTH * 0.8), int(HEIGHT/3))
+            pygame.draw.rect(screen, WHITE, rect_value)
+            endgame_text =  '========CHECKMATE========' if self.in_check else '========STALEMATE========\n'
+            GAME_FONT.render_to(screen, (WIDTH/2 - WIDTH/(4.5), (HEIGHT / 2 - (HEIGHT / 12))), endgame_text, (0, 0, 0))
+            endgame_text = '=======BLACK  WINS=======' if self.white_turn else '=======WHITE  WINS========'
+            GAME_FONT.render_to(screen, (WIDTH/2 - WIDTH/(4.5), (HEIGHT / 2 + (HEIGHT / 12))), endgame_text, (0, 0, 0))
+
+
+    def print_material(self, screen):
+        self.count_material()
+        c = self.material["rooks"] + self.material["bishops"] + self.material["knights"] + self.material["queens"] + self.material["pawns"]
+        if c > 0:
+            GAME_FONT.render_to(screen, (0, HEIGHT-20), " + " + str(c), (255, 255, 255))
+        if c < 0:
+            GAME_FONT.render_to(screen, (0, 0), " + " + str(abs(c)), (255, 255, 255))
+
+
     def highlight_square(self, x, y) -> None:
         if y < MARGIN or y > 8 * SQUARE_SIZE + MARGIN:
             x_index = -1
@@ -248,7 +283,7 @@ class Board:
         elif self.data[self.highlighted[0]][self.highlighted[1]] == 1 and y_index == 0:
             self.trigger_promotion(1)
             self.promotion_yx = [y_index, x_index]
-        elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]):
+        elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]) == 2:
             if x_index == 6:
                 self.data[y_index][6] = self.data[y_index][4]
                 self.data[y_index][5] = self.data[y_index][7]
@@ -524,3 +559,24 @@ class Board:
         #             print(i, j)
         #             print("here:", self.get_available_moves_helper(i, j))
 
+
+    def count_material(self):
+        self.material = {
+            "rooks": 0,
+            "bishops": 0,
+            "knights": 0,
+            "queens": 0,
+            "pawns": 0,
+        }
+        for i in range(8):
+            for j in range(8):
+                if abs(self.data[i][j]) == 5:
+                    self.material["rooks"] += self.data[i][j]
+                if abs(self.data[i][j]) == 3:
+                    self.material["bishops"] += self.data[i][j]
+                if abs(self.data[i][j]) == 4:
+                    self.material["knights"] += 3 if self.data[i][j] > 0 else -3
+                if abs(self.data[i][j]) == 9:
+                    self.material["queens"] += self.data[i][j]
+                if abs(self.data[i][j]) == 1:
+                    self.material["pawns"] += self.data[i][j]
