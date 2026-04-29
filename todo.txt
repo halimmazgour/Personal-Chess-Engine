@@ -1,2 +1,5 @@
+board rotation:
+    en passant (black pawn not killing white)
+    boolean rotations
 better ui
 stock-halim

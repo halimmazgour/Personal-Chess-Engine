@@ -52,7 +52,6 @@ while running:
                             board.promote(event.pos[0])
                     else:
                         pass
-
     # drawing
 
     board.draw_board(screen)
