@@ -57,7 +57,7 @@ class Board:
         self.end = False
         self.white_moved = [False, False, False]
         self.black_moved = [False, False, False]
-        self.flip_board = True
+        self.board_rotations = False
         self.material = {
             "rooks": 0,
             "bishops": 0,
@@ -225,7 +225,6 @@ class Board:
                 piece.draw_piece(screen, j * SQUARE_SIZE, i * SQUARE_SIZE + MARGIN)
 
 
-
     def draw_moves(self, screen) -> None:
         self.get_available_moves()
         for move in self.available_moves:
@@ -287,72 +286,127 @@ class Board:
         self.en_passant_taker = []
         self.en_passant_pawn = [-1,-1]
 
-        should_swap = True
+        if self.board_rotations:
+            should_swap = True
 
-        if [self.highlighted[0], self.highlighted[1]] in past_en_passant_taker and past_en_passant_pawn[0] == y_index and past_en_passant_pawn[1] == x_index:
-            self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
-            self.data[y_index + 1][x_index] = 0
-        elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 1 and y_index == 0:
-            self.trigger_promotion(self.data[self.highlighted[0]][self.highlighted[1]])
-            self.promotion_yx = [y_index, x_index]
-            should_swap = False
-        elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]) == 2:
-            if x_index == 6:
-                self.data[y_index][6] = self.data[y_index][4]
-                self.data[y_index][5] = self.data[y_index][7]
-                self.data[y_index][7] = 0
-                self.data[y_index][4] = 0
-            elif x_index == 2:
-                self.data[y_index][2] = self.data[y_index][4]
-                self.data[y_index][3] = self.data[y_index][0]
-                self.data[y_index][0] = 0
-                self.data[y_index][4] = 0
-            elif x_index == 1:
-                self.data[y_index][1] = self.data[y_index][3]
-                self.data[y_index][2] = self.data[y_index][0]
-                self.data[y_index][0] = 0
-                self.data[y_index][3] = 0
-            elif x_index == 5:
-                self.data[y_index][5] = self.data[y_index][3]
-                self.data[y_index][4] = self.data[y_index][7]
-                self.data[y_index][7] = 0
-                self.data[y_index][3] = 0
-        else:
-            self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
-            
-            # castle breaking
-            if self.data[y_index][x_index] == 2:
-                self.white_moved[1] = True
-            if self.data[y_index][x_index] == -2:
-                self.black_moved[1] = True
-            if y_index == 0:
-                if x_index == 0:
-                    self.white_moved[0] = True
-                if x_index == 7:
-                    self.white_moved[2] = True
-            if y_index == 7:
-                if x_index == 0:
-                    self.black_moved[0] = True
-                if x_index == 7:
-                    self.black_moved[2] = True
+            if [self.highlighted[0], self.highlighted[1]] in past_en_passant_taker and past_en_passant_pawn[0] == y_index and past_en_passant_pawn[1] == x_index:
+                self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
+                self.data[y_index + 1][x_index] = 0
+            elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 1 and y_index == 0:
+                self.trigger_promotion(self.data[self.highlighted[0]][self.highlighted[1]])
+                self.promotion_yx = [y_index, x_index]
+                should_swap = False
+            elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]) == 2:
+                if x_index == 6:
+                    self.data[y_index][6] = self.data[y_index][4]
+                    self.data[y_index][5] = self.data[y_index][7]
+                    self.data[y_index][7] = 0
+                    self.data[y_index][4] = 0
+                elif x_index == 2:
+                    self.data[y_index][2] = self.data[y_index][4]
+                    self.data[y_index][3] = self.data[y_index][0]
+                    self.data[y_index][0] = 0
+                    self.data[y_index][4] = 0
+                elif x_index == 1:
+                    self.data[y_index][1] = self.data[y_index][3]
+                    self.data[y_index][2] = self.data[y_index][0]
+                    self.data[y_index][0] = 0
+                    self.data[y_index][3] = 0
+                elif x_index == 5:
+                    self.data[y_index][5] = self.data[y_index][3]
+                    self.data[y_index][4] = self.data[y_index][7]
+                    self.data[y_index][7] = 0
+                    self.data[y_index][3] = 0
+            else:
+                self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
                 
+                # castle breaking
+                if self.data[y_index][x_index] == 2:
+                    self.white_moved[1] = True
+                if self.data[y_index][x_index] == -2:
+                    self.black_moved[1] = True
+                if y_index == 0:
+                    if x_index == 0:
+                        self.white_moved[0] = True
+                    if x_index == 7:
+                        self.white_moved[2] = True
+                if y_index == 7:
+                    if x_index == 0:
+                        self.black_moved[0] = True
+                    if x_index == 7:
+                        self.black_moved[2] = True
+                    
 
-            # en-passant prep
-            if abs(self.data[y_index][x_index]) == 1 and abs(y_index - self.highlighted[0]) == 2:
-                self.en_passant_pawn = [2, 7 - x_index]
-                if x_index > 0:
-                    if self.data[y_index][x_index - 1] == self.data[y_index][x_index] * (-1):
-                        self.en_passant_taker.append([7 - y_index, 7 - x_index + 1])
-                if x_index < 7:
-                    if self.data[y_index][x_index + 1] == self.data[y_index][x_index] * (-1):
-                        self.en_passant_taker.append([7 - y_index, 7 - x_index - 1])
+                # en-passant prep
+                if abs(self.data[y_index][x_index]) == 1 and abs(y_index - self.highlighted[0]) == 2:
+                    self.en_passant_pawn = [2, 7 - x_index]
+                    if x_index > 0:
+                        if self.data[y_index][x_index - 1] == self.data[y_index][x_index] * (-1):
+                            self.en_passant_taker.append([7 - y_index, 7 - x_index + 1])
+                    if x_index < 7:
+                        if self.data[y_index][x_index + 1] == self.data[y_index][x_index] * (-1):
+                            self.en_passant_taker.append([7 - y_index, 7 - x_index - 1])
 
-        self.data[self.highlighted[0]][self.highlighted[1]] = 0
-        self.highlighted = [-1, -1]
-        self.white_turn = not self.white_turn
+            self.data[self.highlighted[0]][self.highlighted[1]] = 0
+            self.highlighted = [-1, -1]
+            self.white_turn = not self.white_turn
 
-        if should_swap:
-            self.swap_board()
+            if should_swap:
+                self.swap_board()
+        else:
+            if [self.highlighted[0], self.highlighted[1]] in past_en_passant_taker and past_en_passant_pawn[0] == y_index and past_en_passant_pawn[1] == x_index:
+                self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
+                self.data[y_index + 1 if self.white_turn else y_index - 1][x_index] = 0
+            elif self.data[self.highlighted[0]][self.highlighted[1]] == -1 and y_index == 7:
+                self.trigger_promotion(-1)
+                self.promotion_yx = [y_index, x_index]
+            elif self.data[self.highlighted[0]][self.highlighted[1]] == 1 and y_index == 0:
+                self.trigger_promotion(1)
+                self.promotion_yx = [y_index, x_index]
+            elif abs(self.data[self.highlighted[0]][self.highlighted[1]]) == 2 and abs(x_index - self.highlighted[1]) == 2:
+                if x_index == 6:
+                    self.data[y_index][6] = self.data[y_index][4]
+                    self.data[y_index][5] = self.data[y_index][7]
+                    self.data[y_index][7] = 0
+                    self.data[y_index][4] = 0
+                elif x_index == 2:
+                    self.data[y_index][2] = self.data[y_index][4]
+                    self.data[y_index][3] = self.data[y_index][0]
+                    self.data[y_index][0] = 0
+                    self.data[y_index][4] = 0
+            else:
+                self.data[y_index][x_index] = self.data[self.highlighted[0]][self.highlighted[1]]
+                
+                # castle breaking
+                if self.data[y_index][x_index] == 2:
+                    self.white_moved[1] = True
+                if self.data[y_index][x_index] == -2:
+                    self.black_moved[1] = True
+                if y_index == 0:
+                    if x_index == 0:
+                        self.white_moved[0] = True
+                    if x_index == 7:
+                        self.white_moved[2] = True
+                if y_index == 7:
+                    if x_index == 0:
+                        self.black_moved[0] = True
+                    if x_index == 7:
+                        self.black_moved[2] = True
+                    
+
+                # en-passant prep
+                if abs(self.data[y_index][x_index]) == 1 and abs(y_index - self.highlighted[0]) == 2:
+                    self.en_passant_pawn = [y_index + 1 if self.white_turn else y_index - 1, x_index]
+                    if x_index > 0:
+                        if self.data[y_index][x_index - 1] == self.data[y_index][x_index] * (-1):
+                            self.en_passant_taker.append([y_index, x_index - 1])
+                    if x_index < 7:
+                        if self.data[y_index][x_index + 1] == self.data[y_index][x_index] * (-1):
+                            self.en_passant_taker.append([y_index, x_index + 1])
+
+            self.data[self.highlighted[0]][self.highlighted[1]] = 0
+            self.highlighted = [-1, -1]
+            self.white_turn = not self.white_turn
 
 
     def trigger_promotion(self, color) -> None:
@@ -367,7 +421,8 @@ class Board:
         self.data[self.promotion_yx[0]][self.promotion_yx[1]] = piece_d
         self.promotion_dialogue = 0
         self.promotion_yx = [-1, -1]
-        self.swap_board()
+        if self.board_rotations:
+            self.swap_board()
 
 
     def get_available_moves_helper(self, y, x, checks_check = False) -> list[list[int]]:
@@ -376,7 +431,38 @@ class Board:
         if y == -1 or x == -1:
             return available_moves
         
-        # white pawn
+        # black pawn if not board rotations
+        if self.data[y][x] == -1 and not self.board_rotations:
+            if [y, x] in self.en_passant_taker:
+                available_moves.append(self.en_passant_pawn)
+            
+            if checks_check:
+                if x > 0 and y < 7:
+                    available_moves.append([y+1,x-1])
+                if x < 7 and y < 7:
+                    available_moves.append([y+1,x+1])
+            else:
+                if x > 0 and y < 7:
+                    if self.data[y+1][x-1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y+1][x-1]):
+                        available_moves.append([y+1,x-1])
+                if x < 7 and y < 7:
+                    if self.data[y+1][x+1] == 0:
+                        pass
+                    elif not _same_positivity(self.data[y][x], self.data[y+1][x+1]):
+                        available_moves.append([y+1,x+1])
+                
+                if y < 7:
+                    if self.data[y+1][x] == 0:
+                        available_moves.append([y+1,x])
+                    else:
+                        return available_moves
+                if y < 6:
+                    if self.data[y+2][x] == 0 and y == 1:
+                        available_moves.append([y+2, x])
+
+        # white pawn (using abs val becuz if not board rotations both black and white pawns go in this if statement)
         if abs(self.data[y][x]) == 1:
             if [y, x] in self.en_passant_taker:
                 available_moves.append(self.en_passant_pawn)
@@ -462,11 +548,16 @@ class Board:
                         possible_moves.append([7, 2])
 
                 if (not self.white_turn) and (not self.black_moved[1]):
-                    if self.data[7][1] == 0 and self.data[7][2] == 0 and self.data[7][0] == -5 and not self.black_moved[2] and not [7, 2] in danger_moves:
-                        possible_moves.append([7, 1])
-                    if self.data[7][4] == 0 and self.data[7][5] == 0 and self.data[7][6] == 0 and self.data[7][7] == -5 and not self.black_moved[0] and not [7, 4] in danger_moves:
-                        possible_moves.append([7, 5])
-
+                    if self.board_rotations:
+                        if self.data[7][1] == 0 and self.data[7][2] == 0 and self.data[7][0] == -5 and not self.black_moved[2] and not [7, 2] in danger_moves:
+                            possible_moves.append([7, 1])
+                        if self.data[7][4] == 0 and self.data[7][5] == 0 and self.data[7][6] == 0 and self.data[7][7] == -5 and not self.black_moved[0] and not [7, 4] in danger_moves:
+                            possible_moves.append([7, 5])
+                    else:
+                        if self.data[0][5] == 0 and self.data[0][6] == 0 and self.data[0][7] == -5 and not self.black_moved[2] and not [0, 5] in danger_moves:
+                            possible_moves.append([0, 6])
+                        if self.data[0][3] == 0 and self.data[0][2] == 0 and self.data[0][1] == 0 and self.data[0][0] == -5 and not self.black_moved[0] and not [0, 3] in danger_moves:
+                            possible_moves.append([0, 2])
 
                 for poss_move in possible_moves:
                     if max(poss_move) > 7 or min(poss_move) < 0:
